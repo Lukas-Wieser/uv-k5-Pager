@@ -218,7 +218,7 @@ void SETTINGS_PAGER_Load(void)
 		if (gSettingsPager.channel_switch > 1) {
 			gSettingsPager.channel_switch = 0;
 		}
-		if (gSettingsPager.rx_power_save > 1) {
+		if (gSettingsPager.rx_power_save >= POWER_SAVE_COUNT) {
 			gSettingsPager.rx_power_save = 0;   // 0xFF in an erased tail
 		}
 	} else if (magic == SETTINGS_PAGER_MAGIC && version == 2) {
@@ -546,12 +546,13 @@ uint16_t SETTINGS_PAGER_BacklightSeconds(uint8_t index)
 	return index < BACKLIGHT_TIME_COUNT ? seconds[index] : 10;
 }
 
-bool SETTINGS_PAGER_GetPowerSave(void)
+PowerSave_t SETTINGS_PAGER_GetPowerSave(void)
 {
-	return gSettingsPager.rx_power_save == 1;
+	return gSettingsPager.rx_power_save < POWER_SAVE_COUNT
+		? (PowerSave_t)gSettingsPager.rx_power_save : POWER_SAVE_OFF;
 }
 
-void SETTINGS_PAGER_SetPowerSave(bool on)
+void SETTINGS_PAGER_SetPowerSave(PowerSave_t level)
 {
-	gSettingsPager.rx_power_save = on ? 1 : 0;
+	gSettingsPager.rx_power_save = level < POWER_SAVE_COUNT ? (uint8_t)level : POWER_SAVE_OFF;
 }

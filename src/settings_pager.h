@@ -29,6 +29,13 @@ typedef enum {
 	PAGER_MODE_LISTENING, // Always RX with audio on
 } PagerMode_t;
 
+typedef enum {
+	POWER_SAVE_OFF = 0,
+	POWER_SAVE_SHORT,     // sleeps 200 ms between listening windows
+	POWER_SAVE_LONG,      // sleeps 500 ms
+	POWER_SAVE_COUNT
+} PowerSave_t;
+
 // Admin PIN for protecting settings changes (4 digits)
 typedef struct {
 	uint8_t pin[4];  // digits 0-9
@@ -55,7 +62,7 @@ typedef struct {
 	PagerSequence_t sequence[PAGER_SEQUENCE_COUNT];
 	uint8_t         alarm_start;          // AlarmStart_t, appended last so the CHIRP layout stays valid
 	uint8_t         channel_switch;       // 1 = channel changes allowed (UP/DOWN, number keys); 0 = channel restricted
-	uint8_t         rx_power_save;        // bit 0: receiver sleeps between listening windows (radio.c); bits 1-7 unused (0)
+	uint8_t         rx_power_save;        // PowerSave_t: receiver sleeps between listening windows (radio.c)
 	uint8_t         display_flags;        // bits 0-2: display time (index + 1, 0 = default 10 s), bit 3: mode switching off, bit 4: battery as symbol, bits 5-7: volume cut; 0xFF (erased) = defaults
 } SettingsPager_t;
 
@@ -77,8 +84,8 @@ uint16_t SETTINGS_PAGER_BacklightSeconds(uint8_t index);
 uint8_t SETTINGS_PAGER_GetVolumeCut(void);
 void    SETTINGS_PAGER_SetVolumeCut(uint8_t level);
 
-bool    SETTINGS_PAGER_GetPowerSave(void);
-void    SETTINGS_PAGER_SetPowerSave(bool on);
+PowerSave_t SETTINGS_PAGER_GetPowerSave(void);
+void    SETTINGS_PAGER_SetPowerSave(PowerSave_t level);
 
 // Battery in the status line: false = volts ("7.84V"), true = symbol
 bool SETTINGS_PAGER_GetBatterySymbol(void);

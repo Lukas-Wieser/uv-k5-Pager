@@ -59,5 +59,6 @@ int16_t RADIO_GetRSSI_dBm(void);   // last value while the receiver sleeps
 // windows; do not touch the BK4819 or start a tone then.
 void RADIO_SetPowerSaveAllowed(bool allowed);
 bool RADIO_IsSleeping(void);
+void RADIO_SetReminderLed(bool on);   // red LED, wakes a sleeping receiver
 
 #endif
