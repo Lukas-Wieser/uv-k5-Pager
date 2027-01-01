@@ -53,13 +53,15 @@ static uint8_t sSquelchHang;
 
 // ---- Receiver power saving (setting "RX power save", standard pager mode only) -------
 //
-// While nothing is going on and the display is dark, the BK4819 sleeps for
-// PS_SLEEP_TICKS, then listens for at least PS_AWAKE_TICKS. A carrier at or above the
+// While nothing is going on and the display is dark, the BK4819 sleeps for the
+// selected time (200 or 500 ms), then listens for at least PS_AWAKE_TICKS. A carrier at or above the
 // decode floor keeps it awake until it has been gone for PS_HOLD_TICKS. A signal below
 // that floor is rejected by the decode gate anyway, so nothing decodable is missed except
 // the part of a transmission that falls into a sleep phase before its carrier is seen
-// (at most about PS_SLEEP_TICKS + PS_SETTLE_TICKS). Tone IDs are normally sent twice.
-#define PS_SLEEP_TICKS  20   // 200 ms
+// (at most about the sleep time + PS_SETTLE_TICKS). Tone IDs are normally sent twice. The
+// long sleep relies on the sender keeping the carrier on between the two IDs.
+#define PS_SLEEP_SHORT_TICKS 20   // 200 ms
+#define PS_SLEEP_LONG_TICKS  50   // 500 ms
 #define PS_AWAKE_TICKS  8    //  80 ms listening window
 #define PS_SETTLE_TICKS 4    //  40 ms until the RSSI after wake-up can be trusted
 #define PS_HOLD_TICKS   200  //   2 s after the last carrier (repeat IDs, short breaks)
@@ -139,9 +141,9 @@ static void PowerSaveSleep(void)
 
 static bool PowerSaveEligible(void)
 {
-    return sPsAllowed && SETTINGS_PAGER_GetPowerSave()
+    return sPsAllowed && SETTINGS_PAGER_GetPowerSave() != POWER_SAVE_OFF
         && !sMonitor && !sAudioOpen && !AUDIO_IsPlaying()
-        && !ALARM_IsRunning() && !ALARM_HasPending() && !ALARM_IsPostAlarmRxActive()
+        && !ALARM_IsRunning() && !ALARM_IsPostAlarmRxActive()
         && ZVEI_GetState() == ZVEI_STATE_IDLE;
 }
 
@@ -153,6 +155,17 @@ void RADIO_SetPowerSaveAllowed(bool allowed)
 bool RADIO_IsSleeping(void)
 {
     return sPsSleeping;
+}
+
+// Red LED of the unacknowledged-alarm reminder. The LED hangs on the BK4819, which may be
+// asleep: stay awake while it is lit instead of relying on the sleeping chip to drive it.
+void RADIO_SetReminderLed(bool on)
+{
+    if (on) {
+        PowerSaveWake();
+        sPsTicks = 0;   // a new listening window (80 ms) covers the whole flash
+    }
+    BK4819_ToggleGpioOut(BK4819_GPIO5_PIN1_RED, on);
 }
 
 static bool sFm;      // FM broadcast radio plays (fm.c)
@@ -464,7 +477,9 @@ void RADIO_Poll(void)
 
     if (sPsSleeping) {
         // The chip does not answer register reads while it sleeps
-        if (!PowerSaveEligible() || ++sPsTicks >= PS_SLEEP_TICKS)
+        const uint8_t sleep_ticks = SETTINGS_PAGER_GetPowerSave() == POWER_SAVE_LONG
+            ? PS_SLEEP_LONG_TICKS : PS_SLEEP_SHORT_TICKS;
+        if (!PowerSaveEligible() || ++sPsTicks >= sleep_ticks)
             PowerSaveWake();
         return;
     }
@@ -505,7 +520,8 @@ void RADIO_Poll(void)
     else if (sPsHold > 0)
         sPsHold--;
     if (sPsHold == 0 && sPsTicks >= PS_AWAKE_TICKS
-        && (!DwSwitching() || (sDwOnSecond && sDwTicks >= DW_DWELL_TICKS)))
+        // one tick before DwPoll would retune back to the first channel
+        && (!DwSwitching() || (sDwOnSecond && sDwTicks >= DW_DWELL_TICKS - 1)))
         PowerSaveSleep();
 }
 

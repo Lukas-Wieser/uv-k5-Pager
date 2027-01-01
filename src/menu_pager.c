@@ -601,11 +601,12 @@ bool MENU_PAGER_HandleKey(char key)
 				sMenuContext.state = MENU_PAGER_MAIN;
 				return true;
 			}
-			if (key == '+' || key == '-' || key == '0' || key == '1') {
+			if (key == '+' || key == '-' || (key >= '0' && key < '0' + POWER_SAVE_COUNT)) {
 				if (key == '+' || key == '-') {
-					SETTINGS_PAGER_SetPowerSave(!SETTINGS_PAGER_GetPowerSave());
+					const uint8_t current = SETTINGS_PAGER_GetPowerSave();
+					SETTINGS_PAGER_SetPowerSave((PowerSave_t)((current + (key == '+' ? 1 : POWER_SAVE_COUNT - 1)) % POWER_SAVE_COUNT));
 				} else {
-					SETTINGS_PAGER_SetPowerSave(key == '1');
+					SETTINGS_PAGER_SetPowerSave((PowerSave_t)(key - '0'));
 				}
 				SETTINGS_PAGER_Save();
 				return true;
@@ -969,12 +970,12 @@ void MENU_PAGER_Draw(void)
 		case MENU_PAGER_POWER_SAVE:
 			GFX_Text(0, 0, "RX POWER SAVE");
 			GFX_Text(0, 1, "Off");
-			GFX_Text(0, 2, "On (untested)");
-			GFX_Text(112, SETTINGS_PAGER_GetPowerSave() ? 2 : 1, "*");
-			GFX_Text(0, 3, "UP/DN=Change");
-			GFX_Text(0, 4, "All modes");
-			GFX_Text(0, 5, "Display dark only:");
-			GFX_Text(0, 6, "radio naps, wakes");
+			GFX_Text(0, 2, "Sleep 200 ms");
+			GFX_Text(0, 3, "Sleep 500 ms");
+			GFX_Text(112, (uint8_t)(1 + SETTINGS_PAGER_GetPowerSave()), "*");
+			GFX_Text(0, 4, "UP/DN=Change");
+			GFX_Text(0, 5, "All modes, only");
+			GFX_Text(0, 6, "with display dark");
 			GFX_Text(0, 7, "EXIT=Back");
 			break;
 

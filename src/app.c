@@ -261,7 +261,8 @@ static void UpdateBlinking(void)
 }
 
 // A silenced alarm that nobody acknowledged flashes the red LED briefly every 2 s. The LED
-// needs no audio, so the receiver keeps listening, and it costs next to no power.
+// needs no audio, so the receiver keeps listening, and it costs next to no power. RX power
+// save goes on meanwhile; the receiver only stays awake during the flash.
 #define REMINDER_PERIOD_TICKS 200
 #define REMINDER_ON_TICKS     8
 static uint8_t sReminderTicks;
@@ -284,7 +285,7 @@ static void UpdateReminder(void)
 
     if (led != sReminderLed) {
         sReminderLed = led;
-        BK4819_ToggleGpioOut(BK4819_GPIO5_PIN1_RED, led);
+        RADIO_SetReminderLed(led);
     }
 }
 
